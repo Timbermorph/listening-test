@@ -10,7 +10,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: #fff; color: var(--ink); }
   body { font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
-  button, textarea { font: inherit; } button { cursor: pointer; touch-action: manipulation; }
+  button, textarea, input { font: inherit; } button { cursor: pointer; touch-action: manipulation; }
   [hidden] { display: none !important; }
   .wrap { width: 560px; max-width: calc(100vw - 32px); margin: 0 auto; }
 
@@ -48,8 +48,10 @@
   /* last page */
   #state { font-weight: 600; } #state.no { color: var(--no); }
   #retry { margin: -12px 0 30px; }
-  textarea { display: block; width: 100%; min-height: 110px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 8px; color: var(--ink); resize: vertical; }
-  textarea:focus { outline: none; border-color: var(--ink); }
+  textarea, input { display: block; width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 8px; color: var(--ink); background: #fff; }
+  textarea { min-height: 110px; resize: vertical; }
+  textarea:focus, input:focus { outline: none; border-color: var(--ink); }
+  #who { margin: 0 0 22px; } #who label { display: block; font-weight: 600; margin-bottom: 8px; }
 
   /* landscape: video on the left, question on the right */
   @media (orientation: landscape) and (min-width: 700px) {
@@ -81,8 +83,9 @@
     <div class="hero"><h1>Which soundtrack matches the playing?</h1></div>
   </div></div>
   <div class="sheet"><div class="wrap">
-    <p>You will see <span id="total"></span> short clips of people playing an instrument. Each clip has two soundtracks, A and B. Choose the one that matches the playing better. Please use headphones. The test takes about 10 minutes, and your answers are saved without your name.</p>
-    <button class="go" id="start">Start</button>
+    <p>You will see <span id="total"></span> short clips of people playing an instrument. Each clip has two soundtracks, A and B. Choose the one that matches the playing better. Please use headphones. The test takes about 10 minutes.</p>
+    <div id="who"><label for="name">Your name or a code of your choice</label><input id="name" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <button class="go" id="start" disabled>Start</button>
   </div></div>
 </section>
 
@@ -122,7 +125,8 @@
 <script src="items.js"></script>
 <script src="config.js"></script>
 <script>
-/* Answers go to SEND_URL (config.js) one by one, as rows of COLS. Rows that were not confirmed stay in the browser and are sent again. */
+/* Answers go to SEND_URL (config.js) one by one, as rows of COLS. Rows that were not confirmed stay in the browser and are sent again.
+   participant = the name or code typed on the first page + "_" + six random characters, so two people with the same name stay apart. */
 const KEY = 'listening_test_v8', SEND = window.SEND_URL || '', $ = id => document.getElementById(id), SECTIONS = ['intro', 'trial', 'end'];
 const COLS = 'participant,position,item,file_shown_as_A,answer,answer_file,plays_A,plays_B,heard_A_s,heard_B_s,seconds,device,comment';
 let st = null, heard = {}, t0 = 0, busy = false, failed = false, timer = 0;
@@ -130,7 +134,7 @@ let st = null, heard = {}, t0 = 0, busy = false, failed = false, timer = 0;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function device() { return (matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse') + ' ' + innerWidth + 'x' + innerHeight; }
 function load() { try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { st = null; }
-  if (!st || st.order.length !== ITEMS.length) st = { pid: 'p' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'), order: shuffle(ITEMS.map((_, i) => i)), flip: ITEMS.map(() => Math.random() < .5), pos: -1, rows: [], out: [], began: 0, done: false, noted: false }; }
+  if (!st || st.order.length !== ITEMS.length) st = { pid: '', order: shuffle(ITEMS.map((_, i) => i)), flip: ITEMS.map(() => Math.random() < .5), pos: -1, rows: [], out: [], began: 0, done: false, noted: false }; }
 function store() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 function show(id) { for (const s of SECTIONS) $(s).hidden = s !== id; window.scrollTo(0, 0); }
 function bar(f) { document.querySelector('#bar i').style.width = (100 * f) + '%'; }
@@ -201,7 +205,13 @@ function save() {
 }
 
 $('total').textContent = ITEMS.length;
-$('start').onclick = () => { if (st.pos < 0) { st.pos = 0; st.began = Date.now(); } store(); trial(); };
+const named = () => $('name').value.replace(/[\s,;"'<>]+/g, ' ').trim().replace(/^[=+\-@ ]+/, '').slice(0, 30);
+$('name').oninput = () => { $('start').disabled = !named(); };
+$('name').onkeydown = e => { if (e.key === 'Enter') $('start').click(); };
+$('start').onclick = () => {
+  if (st.pos < 0) { if (!named()) return; st.pid = named() + '_' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'); st.pos = 0; st.began = Date.now(); }
+  store(); trial();
+};
 $('pa').onclick = () => play('a'); $('pb').onclick = () => play('b');
 for (const s of 'ab') { $('v' + s).ontimeupdate = () => tick(s); $('v' + s).onended = () => $('p' + s).classList.remove('on'); }
 $('ca').onclick = () => choose('a'); $('cb').onclick = () => choose('b'); $('cn').onclick = () => choose('n');
@@ -215,7 +225,7 @@ document.addEventListener('keydown', e => {
 });
 if (location.hash === '#new') { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname + location.search); }
 load();
-if (st.pos >= ITEMS.length) finish(); else if (st.pos >= 0) { $('start').textContent = 'Continue'; flush(); }
+if (st.pos >= ITEMS.length) finish(); else if (st.pos >= 0) { $('start').textContent = 'Continue'; $('start').disabled = false; $('who').hidden = true; flush(); }
 </script>
 </body>
 </html>
