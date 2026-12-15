@@ -10,7 +10,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: #fff; color: var(--ink); }
   body { font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
-  button, textarea, input { font: inherit; } button { cursor: pointer; touch-action: manipulation; }
+  button, input { font: inherit; } button { cursor: pointer; touch-action: manipulation; }
   [hidden] { display: none !important; }
   .wrap { width: 560px; max-width: calc(100vw - 32px); margin: 0 auto; }
 
@@ -48,9 +48,8 @@
   /* last page */
   #state { font-weight: 600; } #state.no { color: var(--no); }
   #retry { margin: -12px 0 30px; }
-  textarea, input { display: block; width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 8px; color: var(--ink); background: #fff; }
-  textarea { min-height: 110px; resize: vertical; }
-  textarea:focus, input:focus { outline: none; border-color: var(--ink); }
+  input { display: block; width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 8px; color: var(--ink); background: #fff; }
+  input:focus { outline: none; border-color: var(--ink); }
   #who { margin: 0 0 22px; } #who label { display: block; font-weight: 600; margin-bottom: 8px; }
 
   /* landscape: video on the left, question on the right */
@@ -114,11 +113,6 @@
   <div class="sheet"><div class="wrap">
     <p id="state"></p>
     <div class="foot left" id="retry" hidden><button class="go" id="again">Try again</button><button class="go line" id="save">Download answers</button></div>
-    <div id="notes">
-      <h2>Is there anything you want to tell us?</h2>
-      <textarea id="note" maxlength="1000"></textarea>
-      <div class="foot left"><button class="go line" id="sendnote">Send</button></div>
-    </div>
   </div></div>
 </section>
 
@@ -134,7 +128,7 @@ let st = null, heard = {}, t0 = 0, busy = false, failed = false, timer = 0;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function device() { return (matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse') + ' ' + innerWidth + 'x' + innerHeight; }
 function load() { try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { st = null; }
-  if (!st || st.order.length !== ITEMS.length) st = { pid: '', order: shuffle(ITEMS.map((_, i) => i)), flip: ITEMS.map(() => Math.random() < .5), pos: -1, rows: [], out: [], began: 0, done: false, noted: false }; }
+  if (!st || st.order.length !== ITEMS.length) st = { pid: '', order: shuffle(ITEMS.map((_, i) => i)), flip: ITEMS.map(() => Math.random() < .5), pos: -1, rows: [], out: [], began: 0, done: false }; }
 function store() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 function show(id) { for (const s of SECTIONS) $(s).hidden = s !== id; window.scrollTo(0, 0); }
 function bar(f) { document.querySelector('#bar i').style.width = (100 * f) + '%'; }
@@ -154,8 +148,8 @@ async function flush() {
 function state() {
   if ($('end').hidden) return;
   const s = $('state'), left = st.out.length; clearTimeout(timer);
-  s.className = ''; $('retry').hidden = true; $('notes').hidden = false;
-  if (!SEND) { s.textContent = 'Your answers are stored in this browser.'; $('retry').hidden = false; $('again').hidden = true; $('notes').hidden = true; }
+  s.className = ''; $('retry').hidden = true;
+  if (!SEND) { s.textContent = 'Your answers are stored in this browser.'; $('retry').hidden = false; $('again').hidden = true; }
   else if (!left) s.textContent = 'Your answers are saved. You can close this page.';
   else if (failed) { s.className = 'no'; s.textContent = 'Your answers could not be sent. Please check your connection and try again.'; $('retry').hidden = false; timer = setTimeout(flush, 8000); }
   else s.textContent = 'Saving your answers.';
@@ -190,17 +184,11 @@ function next() {
 function finish() {
   bar(1); show('end');
   if (!st.done) { st.done = true; post([st.pid, '', 'done', '', '', '', '', '', '', '', Math.round((Date.now() - st.began) / 1000), device(), '']); }
-  if (st.noted) noted();
   state(); flush();
-}
-function noted() { $('note').disabled = true; $('sendnote').disabled = true; $('sendnote').textContent = 'Sent'; }
-function note() {
-  const t = $('note').value.trim(); if (!t) return;
-  st.noted = true; post([st.pid, '', 'comment', '', '', '', '', '', '', '', '', device(), t]); noted();
 }
 function save() {
   const q = v => /[",\n]/.test(v = String(v)) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  const csv = [COLS].concat(st.rows.concat(st.out.filter(r => r[2] === 'done' || r[2] === 'comment')).map(r => r.map(q).join(','))).join('\n') + '\n';
+  const csv = [COLS].concat(st.rows.concat(st.out.filter(r => r[2] === 'done')).map(r => r.map(q).join(','))).join('\n') + '\n';
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'answers_' + st.pid + '.csv'; a.click();
 }
 
@@ -215,7 +203,7 @@ $('start').onclick = () => {
 $('pa').onclick = () => play('a'); $('pb').onclick = () => play('b');
 for (const s of 'ab') { $('v' + s).ontimeupdate = () => tick(s); $('v' + s).onended = () => $('p' + s).classList.remove('on'); }
 $('ca').onclick = () => choose('a'); $('cb').onclick = () => choose('b'); $('cn').onclick = () => choose('n');
-$('next').onclick = next; $('save').onclick = save; $('sendnote').onclick = note;
+$('next').onclick = next; $('save').onclick = save;
 $('again').onclick = () => { failed = false; state(); flush(); };
 window.addEventListener('online', () => { failed = false; flush(); });
 document.addEventListener('keydown', e => {
