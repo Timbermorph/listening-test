@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Listening test</title>
+<style>
+  :root { --ink: #14161a; --line: #dcdfe4; --stage: #0f1114; --key: #1d2026; --blue: #2f6fed; --tint: #eef3fe; --no: #d4452f; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #fff; color: var(--ink); }
+  body { font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+  button, textarea { font: inherit; } button { cursor: pointer; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+  .wrap { width: 560px; max-width: calc(100vw - 32px); margin: 0 auto; }
+
+  /* dark stage */
+  .stage { background: var(--stage); color: #fff; padding-bottom: 24px; }
+  #bar { height: 3px; background: #23262d; } #bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .25s; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0 16px; }
+  .top b { font-weight: 600; } .top span { color: #a9aeb7; font-variant-numeric: tabular-nums; }
+  .screen { position: relative; aspect-ratio: 1 / 1; background: #000; overflow: hidden; }
+  .screen video { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #pos { height: 3px; background: #23262d; } #pos i { display: block; height: 100%; width: 0; background: #fff; }
+  .tracks { display: flex; gap: 10px; margin-top: 14px; }
+  .track { flex: 1; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px 16px; background: var(--key); color: #fff; border: 1px solid #2b2f37; border-radius: 8px; font-size: 19px; font-weight: 600; }
+  .track:hover { border-color: #4a505c; }
+  .tri { flex: none; width: 0; height: 0; border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+  .track.on { background: var(--blue); border-color: var(--blue); }
+  .track.on .tri { width: 10px; height: 12px; border: 0; border-left: 3px solid #fff; border-right: 3px solid #fff; }
+  .hero { padding: 48px 0 32px; } .hero h1 { font-size: 36px; line-height: 1.15; font-weight: 650; margin: 0; letter-spacing: -.01em; }
+
+  /* light part */
+  .sheet { padding: 28px 0 64px; }
+  .sheet p { margin: 0 0 26px; }
+  h2 { font-size: 21px; line-height: 1.3; font-weight: 600; margin: 0 0 16px; letter-spacing: -.005em; }
+  .opts { display: flex; gap: 10px; }
+  .opt { flex: 1; padding: 14px 6px; background: #fff; color: var(--ink); border: 1.5px solid var(--line); border-radius: 8px; font-weight: 500; }
+  .opt:hover { border-color: var(--ink); }
+  .opt.on { border-color: var(--blue); background: var(--tint); color: var(--blue); }
+  .foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+  .foot.left { justify-content: flex-start; margin-top: 14px; }
+  .go { padding: 13px 34px; background: var(--ink); color: #fff; border: 0; border-radius: 8px; font-weight: 600; }
+  .go:disabled { background: #d3d6dc; cursor: default; }
+  .go.line { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); padding: 11.5px 26px; }
+  .go.line:disabled { background: #fff; color: #9aa0aa; border-color: var(--line); }
+
+  /* last page */
+  #state { font-weight: 600; } #state.no { color: var(--no); }
+  #retry { margin: -12px 0 30px; }
+  textarea { display: block; width: 100%; min-height: 110px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 8px; color: var(--ink); resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--ink); }
+
+  /* landscape: video on the left, question on the right */
+  @media (orientation: landscape) and (min-width: 700px) {
+    .split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-height: calc(100vh - 3px); min-height: calc(100dvh - 3px); }
+    .split .stage { display: flex; align-items: center; padding: 0 0 24px; }
+    .split .stage .wrap { width: min(680px, calc(100% - 48px), calc(100vh - 175px)); width: min(680px, calc(100% - 48px), calc(100dvh - 175px)); }
+    .split .sheet { display: flex; align-items: center; padding: 24px 0; }
+    .split .sheet .wrap { width: min(440px, calc(100% - 48px)); }
+    .split .opts { flex-direction: column; }
+    .split .opt { padding: 15px 18px; }
+  }
+  @media (orientation: landscape) and (min-width: 700px) and (max-height: 520px) {
+    .split .top { padding: 8px 0; } .split .tracks { margin-top: 8px; } .split .track { padding: 8px 16px; } .split .stage { padding-bottom: 10px; }
+    .split .stage .wrap { width: min(680px, calc(100% - 48px), calc(100vh - 120px)); width: min(680px, calc(100% - 48px), calc(100dvh - 120px)); }
+    .split .sheet { padding: 12px 0; } .split h2 { font-size: 19px; margin-bottom: 10px; } .split .opt { padding: 9px 18px; } .split .foot { margin-top: 12px; }
+  }
+  @media (max-width: 480px) {
+    .hero { padding: 36px 0 28px; } .hero h1 { font-size: 30px; }
+    .go { padding: 13px 26px; }
+  }
+</style>
+</head>
+<body>
+<div id="bar"><i></i></div>
+
+<section id="intro">
+  <div class="stage"><div class="wrap">
+    <div class="top"><b>Listening test</b></div>
+    <div class="hero"><h1>Which soundtrack matches the playing?</h1></div>
+  </div></div>
+  <div class="sheet"><div class="wrap">
+    <p>You will see <span id="total"></span> short clips of people playing an instrument. Each clip has two soundtracks, A and B. Choose the one that matches the playing better. Please use headphones. The test takes about 10 minutes, and your answers are saved without your name.</p>
+    <button class="go" id="start">Start</button>
+  </div></div>
+</section>
+
+<section id="trial" class="split" hidden>
+  <div class="stage"><div class="wrap">
+    <div class="top"><b>Listening test</b><span id="count"></span></div>
+    <div class="screen"><video id="va" playsinline preload="auto"></video><video id="vb" playsinline preload="auto" hidden></video></div>
+    <div id="pos"><i></i></div>
+    <div class="tracks">
+      <button class="track" id="pa"><span class="tri"></span>A</button>
+      <button class="track" id="pb"><span class="tri"></span>B</button>
+    </div>
+  </div></div>
+  <div class="sheet"><div class="wrap">
+    <h2>Which soundtrack matches the playing in the video better?</h2>
+    <div class="opts"><button class="opt" id="ca">A</button><button class="opt" id="cb">B</button><button class="opt" id="cn">Cannot tell</button></div>
+    <div class="foot"><button class="go" id="next" disabled>Next</button></div>
+  </div></div>
+</section>
+
+<section id="end" hidden>
+  <div class="stage"><div class="wrap">
+    <div class="top"><b>Listening test</b></div>
+    <div class="hero"><h1>Thank you</h1></div>
+  </div></div>
+  <div class="sheet"><div class="wrap">
+    <p id="state"></p>
+    <div class="foot left" id="retry" hidden><button class="go" id="again">Try again</button><button class="go line" id="save">Download answers</button></div>
+    <div id="notes">
+      <h2>Is there anything you want to tell us?</h2>
+      <textarea id="note" maxlength="1000"></textarea>
+      <div class="foot left"><button class="go line" id="sendnote">Send</button></div>
+    </div>
+  </div></div>
+</section>
+
+<script src="items.js"></script>
+<script src="config.js"></script>
+<script>
+/* Answers go to SEND_URL (config.js) one by one, as rows of COLS. Rows that were not confirmed stay in the browser and are sent again. */
+const KEY = 'listening_test_v8', SEND = window.SEND_URL || '', $ = id => document.getElementById(id), SECTIONS = ['intro', 'trial', 'end'];
+const COLS = 'participant,position,item,file_shown_as_A,answer,answer_file,plays_A,plays_B,heard_A_s,heard_B_s,seconds,device,comment';
+let st = null, heard = {}, t0 = 0, busy = false, failed = false, timer = 0;
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function device() { return (matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse') + ' ' + innerWidth + 'x' + innerHeight; }
+function load() { try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { st = null; }
+  if (!st || st.order.length !== ITEMS.length) st = { pid: 'p' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'), order: shuffle(ITEMS.map((_, i) => i)), flip: ITEMS.map(() => Math.random() < .5), pos: -1, rows: [], out: [], began: 0, done: false, noted: false }; }
+function store() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+function show(id) { for (const s of SECTIONS) $(s).hidden = s !== id; window.scrollTo(0, 0); }
+function bar(f) { document.querySelector('#bar i').style.width = (100 * f) + '%'; }
+
+function post(row) { st.out.push(row); store(); flush(); }
+async function flush() {
+  if (!SEND || busy || !st.out.length) return state();
+  busy = true; const n = st.out.length;
+  try {
+    const r = await fetch(SEND, { method: 'POST', body: JSON.stringify({ rows: st.out.slice(0, n) }), keepalive: true }), j = await r.json();
+    if (!j.ok) throw new Error('refused');
+    st.out.splice(0, n); store(); failed = false;
+  } catch (e) { failed = true; }
+  busy = false; state();
+  if (st.out.length && !failed) flush();
+}
+function state() {
+  if ($('end').hidden) return;
+  const s = $('state'), left = st.out.length; clearTimeout(timer);
+  s.className = ''; $('retry').hidden = true; $('notes').hidden = false;
+  if (!SEND) { s.textContent = 'Your answers are stored in this browser.'; $('retry').hidden = false; $('again').hidden = true; $('notes').hidden = true; }
+  else if (!left) s.textContent = 'Your answers are saved. You can close this page.';
+  else if (failed) { s.className = 'no'; s.textContent = 'Your answers could not be sent. Please check your connection and try again.'; $('retry').hidden = false; timer = setTimeout(flush, 8000); }
+  else s.textContent = 'Saving your answers.';
+}
+
+function trial() {
+  if (st.pos >= ITEMS.length) return finish();
+  const i = st.order[st.pos], it = ITEMS[i], flip = st.flip[i];
+  $('va').src = flip ? it.b : it.a; $('vb').src = flip ? it.a : it.b; $('va').hidden = false; $('vb').hidden = true;
+  heard = { a: 0, b: 0, sa: 0, sb: 0 }; t0 = Date.now();
+  for (const b of ['ca', 'cb', 'cn', 'pa', 'pb']) $(b).classList.remove('on');
+  $('next').disabled = true; delete $('next').dataset.c; document.querySelector('#pos i').style.width = 0;
+  $('count').textContent = (st.pos + 1) + ' / ' + ITEMS.length; bar(st.pos / ITEMS.length); show('trial');
+}
+function play(side) {
+  const v = $('v' + side), o = $('v' + (side === 'a' ? 'b' : 'a'));
+  if (!v.paused && !v.hidden) { v.pause(); $('p' + side).classList.remove('on'); return; }
+  o.pause(); o.hidden = true; v.hidden = false; v.currentTime = 0; const p = v.play(); if (p) p.catch(() => {});
+  $('pa').classList.toggle('on', side === 'a'); $('pb').classList.toggle('on', side === 'b'); heard[side]++;
+}
+function tick(side) { const v = $('v' + side); if (v.hidden) return; heard['s' + side] = Math.max(heard['s' + side], v.currentTime); document.querySelector('#pos i').style.width = (100 * v.currentTime / (v.duration || 8)) + '%'; }
+function choose(c) {
+  for (const b of ['ca', 'cb', 'cn']) $(b).classList.toggle('on', b === 'c' + c);
+  $('next').disabled = false; $('next').dataset.c = c;
+}
+function next() {
+  if ($('next').disabled) return;
+  const i = st.order[st.pos], flip = st.flip[i], c = $('next').dataset.c, file = s => ((s === 'a') !== flip ? 'a' : 'b');
+  const row = [st.pid, st.pos + 1, ITEMS[i].id, file('a'), c === 'n' ? 'none' : c.toUpperCase(), c === 'n' ? 'none' : file(c), heard.a, heard.b, heard.sa.toFixed(1), heard.sb.toFixed(1), Math.round((Date.now() - t0) / 1000), device(), ''];
+  $('va').pause(); $('vb').pause(); st.rows.push(row); st.pos++; post(row); trial();
+}
+function finish() {
+  bar(1); show('end');
+  if (!st.done) { st.done = true; post([st.pid, '', 'done', '', '', '', '', '', '', '', Math.round((Date.now() - st.began) / 1000), device(), '']); }
+  if (st.noted) noted();
+  state(); flush();
+}
+function noted() { $('note').disabled = true; $('sendnote').disabled = true; $('sendnote').textContent = 'Sent'; }
+function note() {
+  const t = $('note').value.trim(); if (!t) return;
+  st.noted = true; post([st.pid, '', 'comment', '', '', '', '', '', '', '', '', device(), t]); noted();
+}
+function save() {
+  const q = v => /[",\n]/.test(v = String(v)) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  const csv = [COLS].concat(st.rows.concat(st.out.filter(r => r[2] === 'done' || r[2] === 'comment')).map(r => r.map(q).join(','))).join('\n') + '\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'answers_' + st.pid + '.csv'; a.click();
+}
+
+$('total').textContent = ITEMS.length;
+$('start').onclick = () => { if (st.pos < 0) { st.pos = 0; st.began = Date.now(); } store(); trial(); };
+$('pa').onclick = () => play('a'); $('pb').onclick = () => play('b');
+for (const s of 'ab') { $('v' + s).ontimeupdate = () => tick(s); $('v' + s).onended = () => $('p' + s).classList.remove('on'); }
+$('ca').onclick = () => choose('a'); $('cb').onclick = () => choose('b'); $('cn').onclick = () => choose('n');
+$('next').onclick = next; $('save').onclick = save; $('sendnote').onclick = note;
+$('again').onclick = () => { failed = false; state(); flush(); };
+window.addEventListener('online', () => { failed = false; flush(); });
+document.addEventListener('keydown', e => {
+  if ($('trial').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === '1') play('a'); else if (k === '2') play('b'); else if (k === 'a') choose('a'); else if (k === 'b') choose('b'); else if (k === 'n') choose('n'); else if (k === 'enter') next();
+});
+if (location.hash === '#new') { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname + location.search); }
+load();
+if (st.pos >= ITEMS.length) finish(); else if (st.pos >= 0) { $('start').textContent = 'Continue'; flush(); }
+</script>
+</body>
+</html>
